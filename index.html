@@ -612,9 +612,9 @@ footer {
       <h2>Lanjutkan Video</h2>
 
       <p>
-        Tekan tombol di bawah ini untuk membuka iklan.
-        Setelah selesai, kembali ke halaman video ini
-        untuk melanjutkan tontonan.
+        Tonton iklan terlebih dahulu untuk melanjutkan video.
+        Tekan tombol di bawah ini untuk membuka iklan,
+        lalu kembali ke sini untuk melanjutkan videonya.
       </p>
 
       <a class="ad-button"
@@ -622,7 +622,7 @@ footer {
         href="https://www.profitableratecpmnetwork.com/dzth71h9?key=0d1e630d97de4d34d79e6dd18d6a2fe8"
         target="_blank"
         rel="noopener noreferrer">
-        Tonton Iklan &amp; Lanjutkan
+        Lanjutkan Video
       </a>
 
       <div class="small-note">
@@ -940,6 +940,7 @@ function togglePlay() {
 
 /* =========================================
    SEEK
+   SLIDER BEBAS DIGESER KE BAGIAN MANA PUN
 ========================================= */
 
 function seekTo(clientX) {
@@ -950,17 +951,7 @@ function seekTo(clientX) {
 
   const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
 
-  /*
-    Penonton tidak bisa melewati gate dengan
-    menggeser progress bar ke depan.
-  */
-  const nextGate = GATE_TIMES[gateCount];
-
-  let target = pct * video.duration;
-
-  if (Number.isFinite(nextGate) && target >= nextGate) {
-    target = Math.max(0, nextGate - 0.1);
-  }
+  const target = pct * video.duration;
 
   video.currentTime = target;
   showControls();
@@ -1163,13 +1154,7 @@ progress.addEventListener("keydown", event => {
   if (!video.duration || overlay.classList.contains("show")) return;
 
   const direction = event.key === "ArrowRight" ? 5 : -5;
-  let target = video.currentTime + direction;
-
-  const nextGate = GATE_TIMES[gateCount];
-
-  if (Number.isFinite(nextGate) && target >= nextGate) {
-    target = Math.max(0, nextGate - 0.1);
-  }
+  const target = video.currentTime + direction;
 
   video.currentTime = Math.max(0, Math.min(video.duration, target));
   showControls();
@@ -1251,11 +1236,11 @@ video.addEventListener("timeupdate", () => {
     if (gateCount === 0) {
       gateCount = 1;
 
-      returnPosition = 15;
+      returnPosition = video.currentTime;
       returnGate = 1;
       returnVideoIndex = currentSelection;
 
-      saveReturnState(15, 15);
+      saveReturnState(15, video.currentTime);
 
       waitingForReturn = true;
       resumePending = true;
@@ -1275,6 +1260,10 @@ video.addEventListener("timeupdate", () => {
     if (gateCount === 1) {
       gateCount = 2;
 
+      returnPosition = video.currentTime;
+      returnGate = 2;
+      returnVideoIndex = currentSelection;
+
       overlay.classList.add("show");
       shell.classList.remove("controls-hidden");
 
@@ -1285,33 +1274,32 @@ video.addEventListener("timeupdate", () => {
 });
 
 /* =========================================
-   TOMBOL TONTON IKLAN & LANJUTKAN
+   TOMBOL LANJUTKAN VIDEO
 ========================================= */
 
 continueAdButton.addEventListener("click", () => {
   /*
-    Simpan posisi video pada detik 40.
-    Video tetap pause sampai pengguna kembali.
+    Simpan posisi video saat tombol ditekan.
+    Direct Link dibuka di tab baru.
+    Video akan dilanjutkan ketika penonton
+    kembali ke tab video ini.
   */
-  returnPosition = 40;
+
+  returnPosition = video.currentTime;
   returnGate = 2;
   returnVideoIndex = currentSelection;
 
-  saveReturnState(40, 40);
+  saveReturnState(40, returnPosition);
 
   waitingForReturn = true;
   resumePending = true;
   hasLeftPage = false;
 
-  gateShown = false;
-
-  overlay.classList.remove("show");
-
-  updateCenter();
-
   /*
-    Link dibuka oleh browser dalam tab baru
-    karena tombol merupakan tautan target blank.
+    Overlay tetap ditampilkan sampai penonton
+    kembali dari tab iklan. Setelah kembali,
+    resumeFromAd akan menutup overlay dan
+    melanjutkan video.
   */
 });
 
